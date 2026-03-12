@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Restaurant Management System</title>
+
+<style>
+
+body{
+margin:0;
+font-family:"Segoe UI",sans-serif;
+
+background:
+linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.6)),
+url("https://images.unsplash.com/photo-1414235077428-338989a2e8c0");
+
+background-size:cover;
+background-position:center;
+
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+color:white;
+}
+
+.container{
+width:500px;
+padding:25px;
+border-radius:20px;
+
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(12px);
+
+box-shadow:0 20px 40px rgba(0,0,0,0.6);
+}
+
+.section{
+display:none;
+background:white;
+color:black;
+padding:20px;
+border-radius:15px;
+}
+
+h2{
+text-align:center;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-bottom:10px;
+border:none;
+border-radius:8px;
+background:#f1f1f1;
+}
+
+button{
+width:100%;
+padding:12px;
+border:none;
+border-radius:10px;
+background:#e63946;
+color:white;
+font-size:15px;
+cursor:pointer;
+margin-top:5px;
+transition:0.3s;
+}
+
+button:hover{
+background:#d62828;
+transform:scale(1.03);
+}
+
+.menu-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+background:#f5f5f5;
+padding:10px;
+border-radius:10px;
+margin-bottom:10px;
+}
+
+.menu-item button{
+width:90px;
+padding:6px;
+font-size:13px;
+}
+
+ul{
+padding-left:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginSection" class="section">
+
+<h2>🍽 Restaurant Login</h2>
+
+<input id="loginUser" placeholder="Username">
+<input id="loginPass" type="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
+<p style="text-align:center">
+<a href="#" onclick="showRegister()">Register</a>
+</p>
+
+</div>
+
+
+<!-- REGISTER -->
+<div id="registerSection" class="section">
+
+<h2>📝 Register</h2>
+
+<input id="regUser" placeholder="Username">
+<input id="regPass" type="password" placeholder="Password">
+
+<select id="regRole">
+<option value="customer">Customer</option>
+<option value="owner">Owner</option>
+</select>
+
+<button onclick="register()">Register</button>
+
+</div>
+
+
+<!-- CUSTOMER MENU -->
+<div id="customerSection" class="section">
+
+<h2>🍴 Restaurant Menu</h2>
+
+<div class="menu-item">
+<span>Veg Biryani ₹150</span>
+<button onclick="order('Veg Biryani',150)">Order</button>
+</div>
+
+<div class="menu-item">
+<span>Paneer Curry ₹120</span>
+<button onclick="order('Paneer Curry',120)">Order</button>
+</div>
+
+<div class="menu-item">
+<span>Fried Rice ₹100</span>
+<button onclick="order('Fried Rice',100)">Order</button>
+</div>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+
+<!-- OWNER DASHBOARD -->
+<div id="ownerSection" class="section">
+
+<h2>📊 Owner Dashboard</h2>
+
+<h3>Past Orders</h3>
+<ul id="orders"></ul>
+
+<h3>Today's Sales</h3>
+<p id="sales"></p>
+
+<h3>📈 Tomorrow Demand Prediction</h3>
+<ul id="prediction"></ul>
+
+<button onclick="logout()">Logout</button>
+
+</div>
+
+</div>
+
+
+<script>
+
+const API="http://localhost:5000";
+
+showLogin();
+
+function showLogin(){
+
+document.getElementById("loginSection").style.display="block";
+
+}
+
+function showRegister(){
+
+document.getElementById("loginSection").style.display="none";
+document.getElementById("registerSection").style.display="block";
+
+}
+
+async function register(){
+
+const username=document.getElementById("regUser").value;
+const password=document.getElementById("regPass").value;
+const role=document.getElementById("regRole").value;
+
+const res=await fetch(API+"/auth/register",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username,password,role})
+
+});
+
+const data=await res.json();
+
+alert(data.message);
+
+location.reload();
+
+}
+
+async function login(){
+
+const username=document.getElementById("loginUser").value;
+const password=document.getElementById("loginPass").value;
+
+const res=await fetch(API+"/auth/login",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({username,password})
+
+});
+
+const data=await res.json();
+
+if(data.role==="customer"){
+
+document.getElementById("loginSection").style.display="none";
+document.getElementById("customerSection").style.display="block";
+
+}
+
+if(data.role==="owner"){
+
+document.getElementById("loginSection").style.display="none";
+document.getElementById("ownerSection").style.display="block";
+
+loadOwnerData();
+
+}
+
+}
+
+async function order(item,price){
+
+const quantity=prompt("Enter quantity");
+
+await fetch(API+"/api/order",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({item,quantity,price})
+
+});
+
+alert("Order placed successfully");
+
+}
+
+async function loadOwnerData(){
+
+const orders=await fetch(API+"/api/orders");
+const orderData=await orders.json();
+
+const list=document.getElementById("orders");
+const predictionList=document.getElementById("prediction");
+
+list.innerHTML="";
+predictionList.innerHTML="";
+
+let totalSales=0;
+
+let items={};
+
+orderData.forEach(o=>{
+
+const li=document.createElement("li");
+li.innerText=o.item+" x "+o.quantity;
+
+list.appendChild(li);
+
+totalSales += o.price * o.quantity;
+
+if(!items[o.item]){
+items[o.item]=0;
+}
+
+items[o.item]+=o.quantity;
+
+});
+
+document.getElementById("sales").innerText="₹"+totalSales;
+
+for(let item in items){
+
+let predicted=Math.ceil(items[item]*1.2);
+
+const li=document.createElement("li");
+
+li.innerText=item+" → Prepare "+predicted+" plates tomorrow";
+
+predictionList.appendChild(li);
+
+}
+
+}
+
+function logout(){
+location.reload();
+}
+
+</script>
+
+</body>
+</html>

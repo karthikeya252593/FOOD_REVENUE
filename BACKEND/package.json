@@ -1,0 +1,18 @@
+{
+  "name": "food-revenue-backend",
+  "version": "1.0.0",
+  "description": "Predictive analytics for food wastage",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Karthikeya",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.1",
+    "mongoose": "^7.8.9"
+  }
+}
